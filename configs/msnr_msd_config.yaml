@@ -1,0 +1,71 @@
+project:
+  name: MSNR-MSD
+  paper: Modal and Scenario Noise Reduction for Multimodal Sarcasm Detection
+  repository: https://github.com/24jlchen12/MSNR-MSD
+
+environment:
+  python: "3.10.11"
+  torch: "2.0.0"
+  cuda: "11.8"
+  transformers: "4.29.1"
+  numpy: "1.22.4"
+  scikit_learn: "1.2.2"
+
+data:
+  default_dataset: MUStARD
+  mustard_url: https://github.com/soujanyaporia/MUStARD
+  mustard_plus_plus_url: https://github.com/cfiltnlp/MUStARD_Plus_Plus
+  default_fold: 0
+  expected_data_dir: ./fold_0
+  redistributed_in_repository: false
+
+features:
+  text_backbone: BART-base
+  text_max_length: 234
+  acoustic_extractor: Wave2Vec 2.0
+  acoustic_sample_rate_hz: 16000
+  acoustic_dim: 768
+  acoustic_target_max_len: 1000
+  acoustic_context_max_len: 2813
+  visual_extractor: ResNet-152
+  visual_dim: 2048
+  visual_target_max_len: 480
+  visual_context_max_len: 1643
+
+model:
+  backbone: facebook/bart-base
+  modules:
+    - DMNR
+    - DCM
+    - gated_attention
+    - SNM
+  dcm:
+    audio_mode: redundancy
+    visual_mode: no_masking
+    rho_max: 0.8
+    training_only_dcm: false
+  snm:
+    memory_size: 64
+    confidence_gap: 0.47
+    k_neighbors: 15
+
+training:
+  seed: 777
+  optimizer: AdamW
+  learning_rate: 0.0001
+  batch_size: 16
+  epochs: 20
+  weight_decay: 0.0
+  loss: CrossEntropyLoss
+
+evaluation:
+  metrics:
+    - accuracy
+    - weighted_precision
+    - weighted_recall
+    - weighted_f1
+  protocols:
+    - MUStARD speaker-dependent five-fold cross-validation
+    - MUStARD speaker-independent split
+    - MUStARD++ validation
+
